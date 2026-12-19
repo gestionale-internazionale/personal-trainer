@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Rulli</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #1a1d24; --panel2: #232732; --line: #2e3340;
+    --fg: #f2f3f5; --muted: #9aa0aa;
+    --ok: #3ddc97; --sotto: #4da3ff; --sopra: #ffb020; --stop: #ff5d5d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px); max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 18px 0 4px; font-weight: 650; }
+  h2 { font-size: 13px; margin: 22px 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  button { font: inherit; color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; min-height: 48px; cursor: pointer; }
+  button:active { transform: scale(.98); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sotto); outline-offset: 2px; }
+  button.primario { background: var(--ok); border-color: var(--ok); color: #06261a; font-weight: 650; }
+  button.pericolo { border-color: var(--stop); color: var(--stop); }
+  button[disabled] { opacity: .45; }
+  input, select { font: inherit; color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; }
+  input[type=number] { width: 92px; font-variant-numeric: tabular-nums; }
+  .stato { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+  .pallino { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .pallino.on { background: var(--ok); }
+  .pallino.err { background: var(--stop); }
+  .avviso { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #33260c; color: #ffd591; font-size: 14px; line-height: 1.4; }
+  .lista { display: grid; gap: 10px; }
+  .all { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; text-align: left; width: 100%; padding: 14px; }
+  .all b { font-size: 17px; font-weight: 600; }
+  .all .dur { font-variant-numeric: tabular-nums; color: var(--muted); align-self: center; }
+  .all .muted { grid-column: 1 / -1; }
+  .all svg { grid-column: 1 / -1; width: 100%; height: 34px; margin-top: 6px; display: block; }
+
+  /* corsa */
+  .passo { font-size: 17px; font-weight: 600; margin-top: 14px; min-height: 24px; }
+  .potenza { font-size: clamp(88px, 30vw, 150px); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin: 6px 0 0; }
+  .potenza small { font-size: .26em; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+  .potenza.ok { color: var(--ok); } .potenza.sotto { color: var(--sotto); } .potenza.sopra { color: var(--sopra); }
+  .obiettivo { font-size: 20px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .giudizio { font-size: 14px; color: var(--muted); min-height: 20px; }
+  .griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .dato { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .dato span { display: block; font-size: 12px; color: var(--muted); }
+  .dato b { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .barra { height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; margin-top: 12px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--fg); }
+  #profilo { width: 100%; height: 64px; display: block; margin-top: 12px; }
+  .prossimo { font-size: 14px; color: var(--muted); margin-top: 8px; min-height: 20px; }
+  .comandi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .comandi button { padding: 12px 6px; font-size: 16px; }
+  .comandi .largo { grid-column: span 2; }
+  .riepilogo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .esito { margin-top: 12px; padding: 14px; border-radius: 12px; background: #0f2a20; border: 1px solid #1f5a43; line-height: 1.45; }
+  .esito b { font-size: 22px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<main id="home">
+  <h1>Rulli</h1>
+  <p class="muted">Collega il rullo, scegli un allenamento e pedala. La potenza la tiene il rullo.</p>
+
+  <h2>Collegamenti</h2>
+  <div class="card">
+    <div class="row">
+      <div class="grow">
+        <div class="stato"><i class="pallino" id="pRullo"></i><span id="tRullo">Rullo non collegato</span></div>
+      </div>
+      <button id="bRullo" class="primario">Collega rullo</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="grow">
+        <div class="stato"><i class="pallino" id="pFc"></i><span id="tFc">Fascia cardio non collegata</span></div>
+      </div>
+      <button id="bFc">Collega fascia</button>
+    </div>
+    <p class="avviso" id="noBt" hidden>Questo browser non può usare il Bluetooth. Apri la pagina con Chrome su Android (o su computer), da un indirizzo che inizia con https. Intanto puoi provare l’app con «Simula».</p>
+    <p class="avviso" id="errBt" hidden></p>
+  </div>
+
+  <h2>Impostazioni</h2>
+  <div class="card">
+    <div class="row">
+      <label class="grow" for="ftp">FTP sui rulli (W)</label>
+      <input id="ftp" type="number" inputmode="numeric" min="80" max="500" step="1">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="grow" for="proto">Protocollo del rullo</label>
+      <select id="proto">
+        <option value="auto">Automatico</option>
+        <option value="ftms">Standard (FTMS)</option>
+        <option value="fec">Tacx (FE-C)</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="grow muted">Senza rullo, per vedere come funziona.</span>
+      <button id="bSim">Simula</button>
+    </div>
+  </div>
+
+  <h2>Allenamenti</h2>
+  <div class="lista" id="lista"></div>
+</main>
+
+<main id="corsa" hidden>
+  <p class="passo" id="cPasso"></p>
+  <p class="potenza" id="cPot">0<small>W</small></p>
+  <p class="obiettivo" id="cObiettivo"></p>
+  <p class="giudizio" id="cGiudizio"></p>
+  <div class="griglia">
+    <div class="dato"><span>Cadenza</span><b id="cCad">–</b></div>
+    <div class="dato"><span>Cardio</span><b id="cFc">–</b></div>
+    <div class="dato"><span>Media passo</span><b id="cMedia">–</b></div>
+    <div class="dato"><span>Passo, resta</span><b id="cResta">–</b></div>
+    <div class="dato"><span>Trascorso</span><b id="cTot">0:00</b></div>
+    <div class="dato"><span>Alla fine</span><b id="cFine">–</b></div>
+  </div>
+  <div class="barra"><i id="cBarra"></i></div>
+  <svg id="profilo" role="img" aria-label="Profilo dell’allenamento"></svg>
+  <p class="prossimo" id="cProssimo"></p>
+  <div class="comandi">
+    <button id="bMeno" aria-label="Diminuisci">−</button>
+    <button id="bPiu" aria-label="Aumenta">+</button>
+    <button id="bModo" class="largo">Passa a pendenza</button>
+    <button id="bPausa" class="largo primario">Pausa</button>
+    <button id="bSalta">Salta</button>
+    <button id="bStop" class="pericolo">Fine</button>
+  </div>
+  <p class="avviso" id="cAvviso" hidden></p>
+</main>
+
+<main id="fine" hidden>
+  <h1 id="fTitolo">Fatto</h1>
+  <p class="muted" id="fSotto"></p>
+  <h2>Riepilogo</h2>
+  <div class="riepilogo" id="fDati"></div>
+  <div class="esito" id="fEsito" hidden></div>
+  <div class="row" style="margin-top:14px">
+    <button id="bTcx" class="grow">Scarica file per Strava</button>
+    <button id="bCasa" class="grow primario">Torna agli allenamenti</button>
+  </div>
+  <p class="muted" style="margin-top:10px">Se hai registrato anche con l’orologio, non caricare il file: su Strava avresti l’attività doppia.</p>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const VEL = Number(new URLSearchParams(location.search).get('x')) || 1; // solo per prove: accelera il tempo
+const mmss = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); const r = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + r : m + ':' + r; };
+const leggi = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const salva = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* senza memoria si va avanti */ } };
+
+/* ---------- Bluetooth ---------- */
+const FTMS = 0x1826, CH_BICI = 0x2ad2, CH_CTRL = 0x2ad9;
+const FEC = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', FEC_RX = '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e', FEC_TX = '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e';
+const vivo = { potenza: null, cadenza: null, velocita: null, fc: null, quando: 0 };
+
+const rullo = {
+  dev: null, proto: null, ctrl: null, tx: null, coda: Promise.resolve(), sim: false, ultimo: null,
+  collegato() { return this.sim || !!(this.dev && this.dev.gatt && this.dev.gatt.connected && this.proto); },
+  async collega() {
+    this.sim = false;
+    this.dev = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS] }, { services: [FEC] }, { namePrefix: 'Tacx' }],
+      optionalServices: [FTMS, FEC],
+    });
+    this.dev.addEventListener('gattserverdisconnected', () => this.perso());
+    await this.aggancia();
+  },
+  async aggancia() {
+    const server = await this.dev.gatt.connect();
+    const voglio = $('proto').value;
+    this.proto = null;
+    let errore = null;
+    if (voglio !== 'fec') {
+      try {
+        const s = await server.getPrimaryService(FTMS);
+        const bici = await s.getCharacteristic(CH_BICI);
+        bici.addEventListener('characteristicvaluechanged', (e) => leggiBici(e.target.value));
+        await bici.startNotifications();
+        this.ctrl = await s.getCharacteristic(CH_CTRL);
+        try { await this.ctrl.startNotifications(); } catch (e) { /* alcuni rulli non lo richiedono */ }
+        this.proto = 'ftms';
+        await this.scrivi([0x00]); // chiedi il controllo
+        await this.scrivi([0x07]); // avvia
+      } catch (e) { errore = e; this.proto = null; }
+    }
+    if (!this.proto && voglio !== 'ftms') {
+      try {
+        const s = await server.getPrimaryService(FEC);
+        const rx = await s.getCharacteristic(FEC_RX);
+        rx.addEventListener('characteristicvaluechanged', (e) => leggiFec(e.target.value));
+        await rx.startNotifications();
+        this.tx = await s.getCharacteristic(FEC_TX);
+        this.proto = 'fec';
+      } catch (e) { errore = e; }
+    }
+    if (!this.proto) throw errore || new Error('Il rullo non espone un servizio di controllo riconosciuto.');
+    if (this.ultimo) this.invia(this.ultimo);
+    statoRullo();
+  },
+  perso() {
+    statoRullo();
+    if (this.sim || !this.dev) return;
+    let tentativi = 0;
+    const riprova = () => {
+      if (!this.dev || this.dev.gatt.connected) return;
+      tentativi += 1;
+      this.aggancia().catch(() => { if (tentativi < 8) setTimeout(riprova, 2500); });
+    };
+    setTimeout(riprova, 1500);
+  },
+  scrivi(bytes) {
+    const dati = new Uint8Array(bytes);
+    this.coda = this.coda.then(async () => {
+      if (this.sim || !this.collegato()) return;
+      if (this.proto === 'ftms') await this.ctrl.writeValueWithResponse(dati);
+      else if (this.tx.properties.writeWithoutResponse) await this.tx.writeValueWithoutResponse(dati);
+      else await this.tx.writeValueWithResponse(dati);
+    }).catch((e) => console.warn('scrittura fallita', e));
+    return this.coda;
+  },
+  pagina(p) { // messaggio ANT+ FE-C dentro il Bluetooth Tacx
+    const m = [0xa4, 0x09, 0x4f, 0x05].concat(p);
+    m.push(m.reduce((a, b) => a ^ b, 0));
+    return this.scrivi(m);
+  },
+  invia(cmd) {
+    this.ultimo = cmd;
+    if (cmd.w != null) {
+      const w = Math.max(0, Math.min(1500, Math.round(cmd.w)));
+      if (this.proto === 'ftms') return this.scrivi([0x05, w & 0xff, (w >> 8) & 0xff]);
+      if (this.proto === 'fec') { const q = w * 4; return this.pagina([0x31, 0xff, 0xff, 0xff, 0xff, 0xff, q & 0xff, (q >> 8) & 0xff]); }
+    } else if (cmd.pend != null) {
+      if (this.proto === 'ftms') {
+        const g = Math.round(cmd.pend * 100) & 0xffff;
+        return this.scrivi([0x11, 0x00, 0x00, g & 0xff, (g >> 8) & 0xff, 40, 51]);
+      }
+      if (this.proto === 'fec') { const g = Math.round((cmd.pend + 200) * 100); return this.pagina([0x33, 0xff, 0xff, 0xff, 0xff, g & 0xff, (g >> 8) & 0xff, 0xff]); }
+    }
+    return Promise.resolve();
+  },
+};
+
+function leggiBici(dv) { // Indoor Bike Data (FTMS)
+  const f = dv.getUint16(0, true);
+  let i = 2;
+  if (!(f & 0x0001)) { vivo.velocita = dv.getUint16(i, true) / 100 / 3.6; i += 2; }
+  if (f & 0x0002) i += 2;
+  if (f & 0x0004) { vivo.cadenza = dv.getUint16(i, true) / 2; i += 2; }
+  if (f & 0x0008) i += 2;
+  if (f & 0x0010) i += 3;
+  if (f & 0x0020) i += 2;
+  if (f & 0x0040) { vivo.potenza = dv.getInt16(i, true); i += 2; }
+  vivo.quando = Date.now();
+}
+function leggiFec(dv) { // pagine ANT+ FE-C
+  if (dv.byteLength < 12 || dv.getUint8(0) !== 0xa4) return;
+  const p = dv.getUint8(4);
+  if (p === 0x19) {
+    const c = dv.getUint8(6);
+    const w = dv.getUint8(9) | ((dv.getUint8(10) & 0x0f) << 8);
+    if (c !== 0xff) vivo.cadenza = c;
+    if (w !== 0xfff) vivo.potenza = w;
+    vivo.quando = Date.now();
+  } else if (p === 0x10) {
+    const v = dv.getUint8(8) | (dv.getUint8(9) << 8);
+    if (v !== 0xffff) vivo.velocita = v / 1000;
+  }
+}
+
+const fascia = {
+  dev: null,
+  async collega() {
+    this.dev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+    this.dev.addEventListener('gattserverdisconnected', () => { vivo.fc = null; statoFc(); });
+    const server = await this.dev.gatt.connect();
+    const s = await server.getPrimaryService('heart_rate');
+    const c = await s.getCharacteristic('heart_rate_measurement');
+    c.addEventListener('characteristicvaluechanged', (e) => {
+      const dv = e.target.value;
+      vivo.fc = dv.getUint8(0) & 1 ? dv.getUint16(1, true) : dv.getUint8(1);
+    });
+    await c.startNotifications();
+    statoFc();
+  },
+};
+
+function statoRullo() {
+  const on = rullo.collegato();
+  $('pRullo').className = 'pallino' + (on ? ' on' : '');
+  $('tRullo').textContent = rullo.sim ? 'Simulazione attiva' : on ? (rullo.dev.name || 'Rullo') + ' collegato (' + (rullo.proto === 'ftms' ? 'standard' : 'Tacx') + ')' : rullo.dev ? 'Rullo scollegato, riprovo…' : 'Rullo non collegato';
+  $('bRullo').textContent = on && !rullo.sim ? 'Ricollega' : 'Collega rullo';
+  if (corsa.attiva) {
+    $('cAvviso').hidden = on;
+    $('cAvviso').textContent = on ? '' : 'Rullo scollegato: provo a ricollegarmi. Continua a pedalare.';
+  }
+}
+function statoFc() {
+  const on = !!(fascia.dev && fascia.dev.gatt.connected);
+  $('pFc').className = 'pallino' + (on ? ' on' : '');
+  $('tFc').textContent = on ? (fascia.dev.name || 'Fascia') + ' collegata' : 'Fascia cardio non collegata';
+}
+function errore(e) {
+  if (e && e.name === 'NotFoundError') return; // scelta annullata
+  $('errBt').hidden = false;
+  $('errBt').textContent = 'Collegamento non riuscito: ' + (e && e.message ? e.message : e) + ' Chiudi le altre app collegate al rullo (Tacx, Garmin) e riprova; se serve cambia «Protocollo del rullo».';
+}
+
+/* ---------- Allenamenti ---------- */
+function allenamenti(ftp) {
+  const W = (p) => Math.round((ftp * p) / 100 / 5) * 5;
+  const rip = (n, blocchi) => Array.from({ length: n }, () => blocchi).flat();
+  const rampa = [];
+  for (let w = 120; w <= 420; w += 20) rampa.push({ n: w + ' W', s: 60, w });
+  return [
+    { id: 'rampa', nome: 'Test a rampa', desc: 'Sale di 20 W al minuto: vai finché riesci, poi premi Fine. FTP = 75% del miglior minuto.', test: 'rampa',
+      passi: [{ n: 'Riscaldamento', s: 300, w: 100 }].concat(rampa) },
+    { id: 'z2', nome: 'Aerobico Z2', desc: 'Fondo facile al 70% della FTP. Cardio 131-142.',
+      passi: [{ n: 'Riscaldamento', s: 480, w: W(51) }, { n: 'Aerobico', s: 2100, w: W(70) }, { n: 'Defaticamento', s: 300, w: W(47) }] },
+    { id: 'medio', nome: 'Medio', desc: '30′ all’83% della FTP. Se il cardio supera 151, cala.',
+      passi: [{ n: 'Riscaldamento', s: 480, w: W(51) }, { n: 'Salita graduale', s: 240, w: W(68) }, { n: 'Medio', s: 1800, w: W(83) }, { n: 'Defaticamento', s: 300, w: W(47) }] },
+    { id: 'ss', nome: 'Sweet spot 3×12′', desc: 'Tre blocchi al 90% della FTP con 4′ di recupero.',
+      passi: [{ n: 'Riscaldamento', s: 600, w: W(55) }, { n: 'Attivazione', s: 180, w: W(78) }, { n: 'Facile', s: 120, w: W(50) }]
+        .concat(rip(3, [{ n: 'Sweet spot', s: 720, w: W(90) }, { n: 'Recupero', s: 240, w: W(50) }]), [{ n: 'Defaticamento', s: 300, w: W(47) }]) },
+    { id: 'vo2', nome: 'VO2max 5×4′', desc: 'Cinque blocchi al 112% della FTP con 4′ di recupero.',
+      passi: [{ n: 'Riscaldamento', s: 720, w: W(55) }, { n: 'Attivazione', s: 180, w: W(82) }, { n: 'Facile', s: 120, w: W(50) }]
+        .concat(rip(5, [{ n: 'VO2max', s: 240, w: W(112) }, { n: 'Recupero', s: 240, w: W(50) }]), [{ n: 'Defaticamento', s: 300, w: W(47) }]) },
+    { id: 'test20', nome: 'Test dei 20′', desc: 'Riscaldamento guidato, poi 20′ liberi a pendenza fissa: spingi tu. FTP = 95% della media.', test: 'venti',
+      passi: [{ n: 'Riscaldamento 1', s: 300, w: 125 }, { n: 'Riscaldamento 2', s: 300, w: 150 }, { n: 'Riscaldamento 3', s: 300, w: 180 }]
+        .concat(rip(3, [{ n: 'Allungo', s: 60, w: W(110) }, { n: 'Facile', s: 60, w: 120 }]),
+          [{ n: 'Recupero', s: 300, w: 120 }, { n: 'TEST 20′', s: 1200, pend: 2.5, prova: true }, { n: 'Defaticamento', s: 600, w: 110 }]) },
+    { id: 'libero', nome: 'Pedalata libera', desc: 'Nessun programma: scegli tu watt o pendenza con + e −.', libero: true,
+      passi: [{ n: 'Libero', s: 0, w: W(60) }] },
+  ];
+}
+const durata = (a) => a.passi.reduce((s, p) => s + p.s, 0);
+
+function profiloSvg(svg, a, alto, avanzamento) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const tot = durata(a) || 1;
+  const maxW = Math.max(...a.passi.map((p) => (p.w != null ? p.w : ftp() * 1.05)), 1);
+  svg.setAttribute('viewBox', '0 0 1000 ' + alto);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.replaceChildren();
+  let x = 0;
+  for (const p of a.passi) {
+    const w = p.w != null ? p.w : ftp() * 1.05;
+    const larg = (p.s / tot) * 1000;
+    const h = Math.max(3, (w / maxW) * (alto - 2));
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x + 0.5); r.setAttribute('width', Math.max(0.5, larg - 1));
+    r.setAttribute('y', alto - h); r.setAttribute('height', h);
+    r.setAttribute('fill', p.prova ? '#ffb020' : w >= ftp() * 1.05 ? '#ff7a59' : w >= ftp() * 0.88 ? '#3ddc97' : w >= ftp() * 0.6 ? '#4da3ff' : '#55607a');
+    svg.appendChild(r);
+    x += larg;
+  }
+  if (avanzamento != null) {
+    const l = document.createElementNS(NS, 'rect');
+    l.setAttribute('x', Math.min(996, avanzamento * 1000)); l.setAttribute('width', 4); l.setAttribute('y', 0); l.setAttribute('height', alto); l.setAttribute('fill', '#f2f3f5');
+    svg.appendChild(l);
+  }
+}
+
+const ftp = () => { const v = Number($('ftp').value); return v >= 80 && v <= 500 ? v : 235; };
+
+function disegnaLista() {
+  const box = $('lista');
+  box.replaceChildren();
+  for (const a of allenamenti(ftp())) {
+    const b = document.createElement('button');
+    b.className = 'all';
+    const nome = document.createElement('b'); nome.textContent = a.nome;
+    const d = document.createElement('span'); d.className = 'dur'; d.textContent = a.libero ? 'libero' : mmss(durata(a));
+    const t = document.createElement('span'); t.className = 'muted'; t.textContent = a.desc;
+    b.append(nome, d, t);
+    if (!a.libero) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      profiloSvg(svg, a, 34, null);
+      b.appendChild(svg);
+    }
+    b.addEventListener('click', () => avvia(a));
+    box.appendChild(b);
+  }
+}
+
+/* ---------- Corsa ---------- */
+const corsa = { attiva: false, a: null, i: 0, nelPasso: 0, tot: 0, inPausa: false, ritocco: 0, pend: 2.5, modoPend: false, campioni: [], inizio: 0, ultimoTick: 0, resto: 0, timer: null, sommaPasso: 0, nPasso: 0, blocco: null };
+
+function mostra(id) { for (const m of ['home', 'corsa', 'fine']) $(m).hidden = m !== id; window.scrollTo(0, 0); }
+
+async function tieniAcceso() {
+  try { if (navigator.wakeLock) corsa.blocco = await navigator.wakeLock.request('screen'); } catch (e) { /* non indispensabile */ }
+}
+document.addEventListener('visibilitychange', () => { if (corsa.attiva && document.visibilityState === 'visible') tieniAcceso(); });
+
+function avvia(a) {
+  if (!rullo.collegato()) { $('errBt').hidden = false; $('errBt').textContent = 'Prima collega il rullo (oppure premi «Simula» per provare).'; return; }
+  Object.assign(corsa, { attiva: true, a, i: 0, nelPasso: 0, tot: 0, inPausa: false, ritocco: 0, pend: 2.5, modoPend: false, campioni: [], inizio: Date.now(), ultimoTick: Date.now(), resto: 0, sommaPasso: 0, nPasso: 0 });
+  $('bModo').hidden = !a.libero;
+  $('bSalta').hidden = !!a.libero;
+  $('bPausa').className = a.libero ? 'primario' : 'largo primario';
+  mostra('corsa');
+  tieniAcceso();
+  applica();
+  clearInterval(corsa.timer);
+  corsa.timer = setInterval(tick, 250);
+  disegna();
+}
+
+function passo() { return corsa.a.passi[corsa.i]; }
+function aPendenza() { const p = passo(); return corsa.a.libero ? corsa.modoPend : p.pend != null; }
+function obiettivo() { const p = passo(); return Math.max(40, (p.w != null ? p.w : 0) + corsa.ritocco); }
+function applica() {
+  const p = passo();
+  if (aPendenza()) { if (!corsa.a.libero) corsa.pend = corsa.pend || p.pend; rullo.invia({ pend: corsa.pend }); }
+  else rullo.invia({ w: obiettivo() });
+}
+
+function tick() {
+  const ora = Date.now();
+  const dt = (ora - corsa.ultimoTick) * VEL;
+  corsa.ultimoTick = ora;
+  if (!corsa.attiva) return;
+  if (rullo.sim) simula(dt / 1000);
+  if (!corsa.inPausa) {
+    corsa.resto += dt;
+    while (corsa.resto >= 1000 && corsa.attiva) { corsa.resto -= 1000; secondo(); }
+  }
+  disegna();
+}
+
+function secondo() {
+  const fresco = rullo.sim || Date.now() - vivo.quando < 4000;
+  const w = fresco && vivo.potenza != null ? vivo.potenza : 0;
+  corsa.campioni.push({ t: corsa.tot, w, c: fresco ? vivo.cadenza : null, fc: vivo.fc, v: fresco ? vivo.velocita : null });
+  corsa.tot += 1; corsa.nelPasso += 1; corsa.sommaPasso += w; corsa.nPasso += 1;
+  if (corsa.tot % (rullo.proto === 'fec' ? 2 : 10) === 0 && rullo.ultimo) rullo.invia(rullo.ultimo); // ripeti il comando
+  const p = passo();
+  if (!corsa.a.libero && corsa.nelPasso >= p.s) prossimo();
+}
+
+function prossimo() {
+  if (corsa.i >= corsa.a.passi.length - 1) { finisci(); return; }
+  corsa.i += 1; corsa.nelPasso = 0; corsa.sommaPasso = 0; corsa.nPasso = 0;
+  if (passo().pend != null) corsa.pend = passo().pend;
+  if (navigator.vibrate) navigator.vibrate(200);
+  applica();
+}
+
+function simula(sec) {
+  const meta = corsa.inPausa ? 0 : aPendenza() ? 150 + corsa.pend * 35 : obiettivo();
+  const ora = vivo.potenza == null ? 0 : vivo.potenza;
+  vivo.potenza = Math.max(0, Math.round(ora + (meta - ora) * Math.min(1, sec / 3) + (Math.random() - 0.5) * 6));
+  vivo.cadenza = corsa.inPausa ? 0 : Math.round(88 + (Math.random() - 0.5) * 4);
+  vivo.velocita = vivo.potenza / 22;
+  vivo.quando = Date.now();
+}
+
+function disegna() {
+  const p = passo();
+  const fresco = rullo.sim || Date.now() - vivo.quando < 4000;
+  const w = fresco && vivo.potenza != null ? vivo.potenza : null;
+  const pot = $('cPot');
+  pot.firstChild.nodeValue = w == null ? '–' : String(w);
+  $('cPasso').textContent = corsa.inPausa ? 'In pausa' : corsa.a.libero ? 'Pedalata libera' : (corsa.i + 1) + '/' + corsa.a.passi.length + ' · ' + p.n;
+  let classe = '';
+  let giudizio = '';
+  if (aPendenza()) {
+    $('cObiettivo').textContent = 'Pendenza ' + corsa.pend.toFixed(1).replace('.', ',') + ' %' + (p.prova ? ' · spingi tu' : '');
+    giudizio = p.prova ? 'Usa + e − per trovare la resistenza giusta, poi il cambio.' : '';
+  } else {
+    const ob = obiettivo();
+    $('cObiettivo').textContent = 'Obiettivo ' + ob + ' W' + (corsa.ritocco ? ' (' + (corsa.ritocco > 0 ? '+' : '') + corsa.ritocco + ')' : '');
+    if (w != null && !corsa.inPausa) {
+      const d = (w - ob) / ob;
+      classe = Math.abs(d) <= 0.05 ? 'ok' : d < 0 ? 'sotto' : 'sopra';
+      giudizio = classe === 'ok' ? 'In obiettivo' : classe === 'sotto' ? 'Sotto l’obiettivo' : 'Sopra l’obiettivo';
+    }
+  }
+  pot.className = 'potenza ' + classe;
+  $('cGiudizio').textContent = giudizio;
+  $('cCad').textContent = fresco && vivo.cadenza != null ? Math.round(vivo.cadenza) : '–';
+  $('cFc').textContent = vivo.fc != null ? vivo.fc : '–';
+  $('cMedia').textContent = corsa.nPasso ? Math.round(corsa.sommaPasso / corsa.nPasso) : '–';
+  $('cTot').textContent = mmss(corsa.tot);
+  if (corsa.a.libero) {
+    $('cResta').textContent = '–'; $('cFine').textContent = '–'; $('cBarra').style.width = '0'; $('profilo').hidden = true; $('cProssimo').textContent = '';
+    $('bModo').textContent = corsa.modoPend ? 'Passa a watt fissi' : 'Passa a pendenza';
+  } else {
+    const tot = durata(corsa.a);
+    $('cResta').textContent = mmss(p.s - corsa.nelPasso);
+    $('cFine').textContent = mmss(tot - corsa.tot);
+    $('cBarra').style.width = Math.min(100, (corsa.nelPasso / p.s) * 100) + '%';
+    $('profilo').hidden = false;
+    profiloSvg($('profilo'), corsa.a, 64, corsa.tot / tot);
+    const n = corsa.a.passi[corsa.i + 1];
+    $('cProssimo').textContent = n ? 'Poi: ' + n.n + ' · ' + mmss(n.s) + (n.w != null ? ' a ' + Math.max(40, n.w + corsa.ritocco) + ' W' : ' a pendenza ' + String(n.pend).replace('.', ',') + ' %') : 'Ultimo passo';
+  }
+  $('bPausa').textContent = corsa.inPausa ? 'Riprendi' : 'Pausa';
+}
+
+function finisci() {
+  corsa.attiva = false;
+  clearInterval(corsa.timer);
+  rullo.invia({ w: 80 });
+  if (corsa.blocco) { try { corsa.blocco.release(); } catch (e) { /* già rilasciato */ } corsa.blocco = null; }
+  const c = corsa.campioni;
+  const media = (f) => { const v = c.map(f).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const migliore = (sec) => {
+    if (c.length < sec) return null;
+    let somma = 0, top = 0;
+    for (let k = 0; k < c.length; k += 1) { somma += c[k].w; if (k >= sec) somma -= c[k - sec].w; if (k >= sec - 1) top = Math.max(top, somma / sec); }
+    return Math.round(top);
+  };
+  const dati = [
+    ['Durata', mmss(c.length)],
+    ['Potenza media', c.length ? Math.round(media((x) => x.w)) + ' W' : '–'],
+    ['Lavoro', Math.round(c.reduce((a, x) => a + x.w, 0) / 1000) + ' kJ'],
+    ['Cadenza media', media((x) => x.c) != null ? Math.round(media((x) => x.c)) + ' rpm' : '–'],
+    ['Cardio medio', media((x) => x.fc) != null ? Math.round(media((x) => x.fc)) + ' bpm' : '–'],
+    ['Miglior 1′', migliore(60) != null ? migliore(60) + ' W' : '–'],
+    ['Migliori 5′', migliore(300) != null ? migliore(300) + ' W' : '–'],
+    ['Migliori 20′', migliore(1200) != null ? migliore(1200) + ' W' : '–'],
+  ];
+  const box = $('fDati');
+  box.replaceChildren(...dati.map(([k, v]) => { const d = document.createElement('div'); d.className = 'dato'; const s = document.createElement('span'); s.textContent = k; const b = document.createElement('b'); b.textContent = v; d.append(s, b); return d; }));
+  $('fTitolo').textContent = corsa.a.nome + ': fatto';
+  $('fSotto').textContent = new Date(corsa.inizio).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+  const esito = $('fEsito');
+  let stima = null, come = '';
+  if (corsa.a.test === 'rampa' && migliore(60) != null) { stima = Math.round(migliore(60) * 0.75); come = '75% del miglior minuto (' + migliore(60) + ' W)'; }
+  if (corsa.a.test === 'venti' && migliore(1200) != null) { stima = Math.round(migliore(1200) * 0.95); come = '95% dei migliori 20′ (' + migliore(1200) + ' W)'; }
+  esito.hidden = stima == null;
+  if (stima != null) {
+    esito.replaceChildren();
+    const t = document.createElement('p'); t.append('FTP sui rulli stimata: ');
+    const b = document.createElement('b'); b.textContent = stima + ' W'; t.appendChild(b);
+    const s = document.createElement('p'); s.className = 'muted'; s.textContent = come;
+    const usa = document.createElement('button'); usa.textContent = 'Usa come FTP'; usa.style.marginTop = '10px';
+    usa.addEventListener('click', () => { $('ftp').value = stima; salva('rulli.ftp', stima); disegnaLista(); usa.textContent = 'FTP aggiornata'; usa.disabled = true; });
+    esito.append(t, s, usa);
+  }
+  mostra('fine');
+}
+
+function tcx() {
+  const c = corsa.campioni;
+  const iso = (ms) => new Date(ms).toISOString();
+  let dist = 0;
+  const punti = c.map((x) => {
+    dist += x.v != null ? x.v : 0;
+    return '<Trackpoint><Time>' + iso(corsa.inizio + x.t * 1000) + '</Time><DistanceMeters>' + dist.toFixed(1) + '</DistanceMeters>'
+      + (x.fc != null ? '<HeartRateBpm><Value>' + Math.round(x.fc) + '</Value></HeartRateBpm>' : '')
+      + (x.c != null ? '<Cadence>' + Math.round(x.c) + '</Cadence>' : '')
+      + '<Extensions><ns3:TPX><ns3:Watts>' + Math.round(x.w) + '</ns3:Watts></ns3:TPX></Extensions></Trackpoint>';
+  }).join('');
+  const kcal = Math.round(c.reduce((a, x) => a + x.w, 0) / 1000);
+  return '<?xml version="1.0" encoding="UTF-8"?>'
+    + '<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">'
+    + '<Activities><Activity Sport="Biking"><Id>' + iso(corsa.inizio) + '</Id>'
+    + '<Lap StartTime="' + iso(corsa.inizio) + '"><TotalTimeSeconds>' + c.length + '</TotalTimeSeconds><DistanceMeters>' + dist.toFixed(1) + '</DistanceMeters>'
+    + '<Calories>' + kcal + '</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>' + punti + '</Track></Lap>'
+    + '<Notes>' + corsa.a.nome + '</Notes></Activity></Activities></TrainingCenterDatabase>';
+}
+
+/* ---------- Comandi ---------- */
+$('bRullo').addEventListener('click', () => { $('errBt').hidden = true; rullo.collega().catch(errore).then(statoRullo); });
+$('bFc').addEventListener('click', () => { $('errBt').hidden = true; fascia.collega().catch(errore); });
+$('bSim').addEventListener('click', () => { rullo.sim = !rullo.sim; rullo.proto = rullo.sim ? 'sim' : null; $('errBt').hidden = true; $('bSim').textContent = rullo.sim ? 'Ferma simulazione' : 'Simula'; statoRullo(); });
+$('ftp').addEventListener('change', () => { salva('rulli.ftp', ftp()); $('ftp').value = ftp(); disegnaLista(); });
+$('proto').addEventListener('change', () => salva('rulli.proto', $('proto').value));
+$('bMeno').addEventListener('click', () => ritocca(-1));
+$('bPiu').addEventListener('click', () => ritocca(1));
+function ritocca(s) {
+  if (aPendenza()) corsa.pend = Math.max(-5, Math.min(15, Math.round((corsa.pend + s * 0.5) * 10) / 10));
+  else corsa.ritocco += s * 5;
+  applica(); disegna();
+}
+$('bModo').addEventListener('click', () => { corsa.modoPend = !corsa.modoPend; applica(); disegna(); });
+$('bPausa').addEventListener('click', () => { corsa.inPausa = !corsa.inPausa; if (corsa.inPausa) rullo.invia({ w: 80 }); else applica(); disegna(); });
+$('bSalta').addEventListener('click', () => { if (corsa.attiva) { prossimo(); disegna(); } });
+let confermaStop = 0;
+$('bStop').addEventListener('click', () => {
+  if (Date.now() - confermaStop < 3000) { $('bStop').textContent = 'Fine'; finisci(); return; }
+  confermaStop = Date.now(); $('bStop').textContent = 'Sicuro?';
+  setTimeout(() => { $('bStop').textContent = 'Fine'; }, 3000);
+});
+$('bCasa').addEventListener('click', () => mostra('home'));
+$('bTcx').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([tcx()], { type: 'application/vnd.garmin.tcx+xml' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'rulli-' + new Date(corsa.inizio).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.tcx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+});
+window.addEventListener('beforeunload', (e) => { if (corsa.attiva) { e.preventDefault(); e.returnValue = ''; } });
+
+$('ftp').value = Number(leggi('rulli.ftp', 235)) || 235;
+$('proto').value = ['auto', 'ftms', 'fec'].includes(leggi('rulli.proto', 'auto')) ? leggi('rulli.proto', 'auto') : 'auto';
+if (!navigator.bluetooth) { $('noBt').hidden = false; $('bRullo').disabled = true; $('bFc').disabled = true; }
+disegnaLista();
+</script>
+</body>
+</html>
